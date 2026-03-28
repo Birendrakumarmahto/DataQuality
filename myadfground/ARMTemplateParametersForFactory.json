@@ -1,0 +1,51 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "myadfground"
+		},
+		"LS_ADLS_accountKey": {
+			"value": ""
+		},
+		"LS_ADLS_Bronze_accountKey": {
+			"value": ""
+		},
+		"LS_ADLS_Incremental_accountKey": {
+			"value": ""
+		},
+		"LS_AzureSQL_Source_password": {
+			"value": ""
+		},
+		"LS_AzureSQLdb_password": {
+			"value": ""
+		},
+		"LS_ADLS_properties_typeProperties_url": {
+			"value": "https://daadlsdev.dfs.core.windows.net/"
+		},
+		"LS_ADLS_Bronze_properties_typeProperties_url": {
+			"value": "https://daadlsdev.dfs.core.windows.net/"
+		},
+		"LS_ADLS_Incremental_properties_typeProperties_url": {
+			"value": "https://daadlsdev.dfs.core.windows.net/"
+		},
+		"LS_AzureSQL_Source_properties_typeProperties_server": {
+			"value": "birendraserver.database.windows.net"
+		},
+		"LS_AzureSQL_Source_properties_typeProperties_database": {
+			"value": "free-sql-db-7659832"
+		},
+		"LS_AzureSQL_Source_properties_typeProperties_userName": {
+			"value": "sqladmin"
+		},
+		"LS_AzureSQLdb_properties_typeProperties_server": {
+			"value": "birendraserver.database.windows.net"
+		},
+		"LS_AzureSQLdb_properties_typeProperties_database": {
+			"value": "free-sql-db-7659832"
+		},
+		"LS_AzureSQLdb_properties_typeProperties_userName": {
+			"value": "sqladmin"
+		}
+	}
+}
