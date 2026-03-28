@@ -1,0 +1,45 @@
+{
+	"name": "DS_Watermark_JSON",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Incremental",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"p_tablename": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@{dataset().p_tablename}.json",
+					"type": "Expression"
+				},
+				"folderPath": "config/watermarks",
+				"fileSystem": "incremental"
+			}
+		},
+		"schema": {
+			"type": "object",
+			"properties": {
+				"tablename": {
+					"type": "string"
+				},
+				"schema": {
+					"type": "string"
+				},
+				"watermark_column": {
+					"type": "string"
+				},
+				"lastupdateddate": {
+					"type": "string"
+				}
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

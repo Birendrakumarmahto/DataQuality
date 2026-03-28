@@ -1,0 +1,317 @@
+{
+	"name": "PL_MultiTable_Incremental",
+	"properties": {
+		"activities": [
+			{
+				"name": "LKP_Get_TableConfig",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "JsonSource",
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "JsonReadSettings"
+						}
+					},
+					"dataset": {
+						"referenceName": "DS_TableConfig_JSON",
+						"type": "DatasetReference"
+					},
+					"firstRowOnly": false
+				}
+			},
+			{
+				"name": "LastModificationDate",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "LKP_Get_TableConfig",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('LKP_Get_TableConfig').output.value",
+						"type": "Expression"
+					},
+					"activities": [
+						{
+							"name": "LKP_Get_Old_Watermark",
+							"type": "Lookup",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "JsonSource",
+									"storeSettings": {
+										"type": "AzureBlobFSReadSettings",
+										"recursive": true,
+										"enablePartitionDiscovery": false
+									},
+									"formatSettings": {
+										"type": "JsonReadSettings"
+									}
+								},
+								"dataset": {
+									"referenceName": "DS_Watermark_JSON",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_tablename": {
+											"value": "@item().tableName",
+											"type": "Expression"
+										}
+									}
+								},
+								"firstRowOnly": true
+							}
+						},
+						{
+							"name": "LKP_Get_New_Watermark",
+							"type": "Lookup",
+							"dependsOn": [
+								{
+									"activity": "LKP_Get_Old_Watermark",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "SELECT MAX(@{item().watermark_column}) AS newwatermark\nFROM @{item().schema}.@{item().tablename}",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"dataset": {
+									"referenceName": "DS_AzureSQL_Source",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_schema": {
+											"value": "@item().schema",
+											"type": "Expression"
+										},
+										"p_tablename": {
+											"value": "@item().tablename",
+											"type": "Expression"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "CPY_Table_To_ADLS",
+							"type": "Copy",
+							"dependsOn": [
+								{
+									"activity": "LKP_Get_New_Watermark",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 3,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "SELECT * FROM @{item().schema}.@{item().tablename}\nWHERE @{item().watermark_column}\n      > '@{activity('LKP_Get_Old_Watermark').output.firstRow.lastupdateddate}'\nAND @{item().watermark_column}\n      <= '@{activity('LKP_Get_New_Watermark').output.firstRow.newwatermark}'",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "ParquetSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings",
+										"copyBehavior": "FlattenHierarchy"
+									},
+									"formatSettings": {
+										"type": "ParquetWriteSettings"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "DS_AzureSQL_Source",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_schema": {
+											"value": "@item().schema",
+											"type": "Expression"
+										},
+										"p_tablename": {
+											"value": "@item().tablename",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "DS_ADLS_Parquet_Sink",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_tablename": {
+											"value": "@item().tablename",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						},
+						{
+							"name": "CPY_Update_Watermark",
+							"type": "Copy",
+							"dependsOn": [
+								{
+									"activity": "SV_Build_Watermark_JSON",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 3,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "SELECT\n  '@{item().tablename}'         AS tablename,\n  '@{item().watermark_column}'  AS watermark_column,\n  '@{activity('LKP_Get_New_Watermark').output.firstRow.newwatermark}' AS lastupdateddate",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "JsonSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "JsonWriteSettings"
+									}
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "DS_AzureSQL_Source",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_schema": {
+											"value": "@item().schema",
+											"type": "Expression"
+										},
+										"p_tablename": {
+											"value": "@item().tableName",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "DS_Watermark_JSON_Sink",
+									"type": "DatasetReference",
+									"parameters": {
+										"p_tablename": "@item().tablename"
+									}
+								}
+							]
+						},
+						{
+							"name": "SV_Build_Watermark_JSON",
+							"type": "SetVariable",
+							"dependsOn": [
+								{
+									"activity": "CPY_Table_To_ADLS",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"variableName": "v_new_watermark_json",
+								"value": {
+									"value": "SELECT\n  '@{item().tablename}'         AS tablename,\n  '@{item().watermark_column}'  AS watermark_column,\n  '@{activity('LKP_Get_New_Watermark').output.firstRow.newwatermark}' AS lastupdateddate",
+									"type": "Expression"
+								}
+							}
+						}
+					]
+				}
+			}
+		],
+		"variables": {
+			"v_new_watermark_json": {
+				"type": "String"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-03-28T18:51:12Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

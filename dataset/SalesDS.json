@@ -1,0 +1,22 @@
+{
+	"name": "SalesDS",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Incremental",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Parquet",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "Sales.parquet",
+				"folderPath": "Sales",
+				"fileSystem": "incremental"
+			},
+			"compressionCodec": "snappy"
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

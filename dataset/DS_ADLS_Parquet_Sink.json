@@ -1,0 +1,52 @@
+{
+	"name": "DS_ADLS_Parquet_Sink",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Incremental",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"p_tablename": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Parquet",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@{dataset().p_tablename}.parquet",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@{dataset().p_tablename}",
+					"type": "Expression"
+				},
+				"fileSystem": "incremental"
+			},
+			"compressionCodec": "snappy"
+		},
+		"schema": [
+			{
+				"name": "ID",
+				"type": "INT32"
+			},
+			{
+				"name": "ProductName",
+				"type": "UTF8"
+			},
+			{
+				"name": "Amount",
+				"type": "DECIMAL",
+				"precision": 10,
+				"scale": 2
+			},
+			{
+				"name": "LastModifiedDate",
+				"type": "INT96"
+			}
+		]
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

@@ -1,0 +1,9 @@
+{
+	"name": "myadfground",
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "bf73d144-ac0b-45bf-a5b8-b4dd21ebc061",
+		"tenantId": "9f59b0bc-18ae-4e05-bccb-2bf9f608ccb3"
+	}
+}

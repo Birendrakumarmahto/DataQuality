@@ -1,0 +1,34 @@
+{
+	"name": "DS_TableConfig_JSON",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Incremental",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "table_config.json",
+				"folderPath": "config",
+				"fileSystem": "incremental"
+			}
+		},
+		"schema": {
+			"type": "object",
+			"properties": {
+				"tablename": {
+					"type": "string"
+				},
+				"schema": {
+					"type": "string"
+				},
+				"watermark_column": {
+					"type": "string"
+				}
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}
